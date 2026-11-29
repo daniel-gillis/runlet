@@ -75,3 +75,12 @@ $ gh api repos/OWNER/REPO/actions/runners \
 ```
 
 The controller removes its own stale registrations before each pass.
+
+## NuGet blocks a vulnerable upstream dependency
+
+The pinned upstream runner transitively selects WebUtilities 8.0.25. The
+separate `security-dependencies.patch` selects 8.0.34 for CVE-2026-114149
+([Microsoft advisory](https://github.com/advisories/GHSA-x33c-w48q-qrgc)). Both
+patches are mandatory in the image build. The fast-path whitelist remains
+unchanged; CI checks the dependency override separately. NuGet vulnerability
+auditing and warnings-as-errors remain enabled.

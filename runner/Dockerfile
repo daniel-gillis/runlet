@@ -25,7 +25,9 @@ RUN git clone --quiet https://github.com/actions/runner.git repo \
 COPY patches/ /src/patches/
 # A failing apply is a hard stop: never ship an unpatched image that claims to be
 # patched.
-RUN cd /src/repo && git apply --verbose /src/patches/runlet-fast-path.patch
+RUN cd /src/repo \
+ && git apply --verbose /src/patches/runlet-fast-path.patch \
+ && git apply --verbose /src/patches/security-dependencies.patch
 RUN set -eux; \
     RUNTIME="${TARGET_RUNTIME:-}"; \
     if [ -z "$RUNTIME" ]; then \

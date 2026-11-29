@@ -103,6 +103,18 @@ jobs:
             esac
           done
 
+      - name: Apply the isolated security dependency override
+        run: |
+          set -euo pipefail
+          cd /tmp/runner
+          git apply --check "${{ github.workspace }}/patches/security-dependencies.patch"
+          git apply "${{ github.workspace }}/patches/security-dependencies.patch"
+          python3 - <<'PYXML'
+          import xml.etree.ElementTree as ET
+          refs = ET.parse('src/Runner.Worker/Runner.Worker.csproj').findall('.//PackageReference')
+          assert any(r.get('Include') == 'Microsoft.AspNetCore.WebUtilities' and r.get('Version') == '8.0.34' for r in refs)
+          PYXML
+
   image:
     name: runner image builds
     runs-on: ubuntu-latest
