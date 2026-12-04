@@ -47,6 +47,10 @@ $ GITHUB_TOKEN=$(gh auth token) python3 controller/runletd.py \
     --image ghcr.io/daniel-gillis/runlet-runner:0.1.0 --min-warm 2 --max 8
 ```
 
+The controller dispatches only jobs carrying a label explicitly listed in
+`--serve`. Other queued jobs stay with their configured runner pool; the default
+image does not grant a profile for unlisted labels.
+
 ## What the patch changes
 
 `JobDispatcher` waits for a lock renewal, an HTTP call to GitHub, before it starts the worker process. The patch starts the worker first and enforces the renewal right after hand-off, so a failed renewal still stops the worker before any step reports.

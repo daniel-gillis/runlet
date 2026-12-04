@@ -70,9 +70,10 @@ def label_names(job: dict) -> list[str]:
 class GitHubSource:
     """Queued jobs across one or more repositories."""
 
-    def __init__(self, repos: list[str], token: str):
+    def __init__(self, repos: list[str], token: str, served_labels: tuple[str, ...]):
         self.repos = repos
         self.token = token
+        self.served_labels = frozenset(served_labels)
 
     def queued(self) -> list[Job]:
         jobs: list[Job] = []
@@ -85,11 +86,14 @@ class GitHubSource:
                         continue
                     if entry.get("runner_name"):
                         continue
+                    labels = tuple(label_names(entry))
+                    if not self.served_labels.intersection(labels):
+                        continue
                     jobs.append(Job(
                         job_id=str(entry["id"]),
                         repo=repo,
                         name=entry.get("name", "?"),
-                        labels=tuple(label_names(entry)),
+                        labels=labels,
                         run_id=str(run["id"]),
                         url=entry.get("html_url", ""),
                     ))
@@ -249,7 +253,7 @@ def main(argv) -> int:
 
     scheduler = Scheduler(
         ledger=ledger,
-        source=GitHubSource(args.repo, token),
+        source=GitHubSource(args.repo, token, tuple(profiles)),
         runtime=runtime,
         policy=policy,
         log=log,

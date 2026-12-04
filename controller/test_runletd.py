@@ -6,6 +6,7 @@ suite runs in CI in milliseconds and can be trusted in a way the controller's
 integration behaviour cannot.
 """
 import unittest
+from unittest.mock import patch
 
 import runletd
 
@@ -26,6 +27,33 @@ class LabelNames(unittest.TestCase):
     def test_empty_names_are_dropped(self):
         job = {"labels": [{"name": "ok"}, {"name": ""}, "", None]}
         self.assertEqual(runletd.label_names(job), ["ok"])
+
+
+class ServedJobs(unittest.TestCase):
+    def queued(self, labels, served=("runlet-runner",)):
+        payload = {"jobs": [
+            {"id": i, "status": "queued", "labels": names}
+            for i, names in enumerate(labels, 1)
+        ]}
+        with patch.object(runletd, "api", side_effect=[
+            {"workflow_runs": [{"id": 10}]}, payload,
+        ]):
+            return runletd.GitHubSource(["o/r"], "fixture", served).queued()
+
+    def test_hosted_jobs_are_not_dispatched_by_custom_runner(self):
+        jobs = self.queued([["ubuntu-latest"], ["runlet-runner"], []])
+        self.assertEqual([j.job_id for j in jobs], ["2"])
+        self.assertEqual(jobs[0].labels, ("runlet-runner",))
+
+    def test_multiple_explicit_profiles_and_default_labels(self):
+        jobs = self.queued([
+            ["self-hosted", "Linux", "X64", "runlet-python"],
+            ["runlet-runner"], ["windows-latest"],
+        ], served=("runlet-runner", "runlet-python"))
+        self.assertEqual([j.job_id for j in jobs], ["1", "2"])
+
+    def test_empty_profile_inventory_does_not_claim_jobs(self):
+        self.assertEqual(self.queued([["ubuntu-latest"]], served=()), [])
 
 
 class ParseProfile(unittest.TestCase):
